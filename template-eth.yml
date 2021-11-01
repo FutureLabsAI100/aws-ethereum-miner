@@ -1,3 +1,5 @@
+# Use this template if you wish to stand up the instances in a custom VPC
+
 AWSTemplateFormatVersion: '2010-09-09'
 
 Metadata:
@@ -13,7 +15,7 @@ Metadata:
           default: Instance Configuration
         Parameters:
         - InstanceType
-        - InstanceAmi
+        - InstanceCount
 
       - Label:
           default: Networking Configuration
@@ -37,13 +39,13 @@ Parameters:
     - p3.2xlarge    # 1 GPU Tesla V100
     - p3.8xlarge    # 4 GPU Tesla V100
     - p3.16xlarge   # 8 GPU Tesla V100
+    - p3dn.24xlarge # 8 GPU Tesla V100
     - p4d.24xlarge  # 8 GPU Tesla A100
     Default: g4dn.xlarge
 
   InstanceCount:
     Type: Number
-    Default: 5
-    MaxValue: 10
+    Default: 10
 
   EthWallet:
     Type: String
@@ -95,21 +97,21 @@ Mappings:
     us-west-2:
       ImageId: ami-0bc87a16c757a7f07
 
-  SpotPriceMap:
-    g4dn.xlarge:
-      MaxPrice: 0.17
-    g4dn.2xlarge:
-      MaxPrice: 0.24
-    g4dn.12xlarge:
-      MaxPrice: 1.57
-    p3.2xlarge:
-      MaxPrice: 0.92
-    p3.8xlarge:
-      MaxPrice: 3.68
-    p3.16xlarge:
-      MaxPrice: 7.36
-    p4d.24xlarge:
-      MaxPrice: 10.0
+  #SpotPriceMap:
+  #  g4dn.xlarge:
+  #    MaxPrice: 0.17
+  #  g4dn.2xlarge:
+  #    MaxPrice: 0.24
+  #  g4dn.12xlarge:
+  #    MaxPrice: 1.57
+  #  p3.2xlarge:
+  #    MaxPrice: 0.92
+  #  p3.8xlarge:
+  #    MaxPrice: 3.68
+  #  p3.16xlarge:
+  #    MaxPrice: 7.36
+  #  p4d.24xlarge:
+  #    MaxPrice: 10.0
 
 Resources:
 
@@ -144,7 +146,7 @@ Resources:
           MarketType: spot
           SpotOptions:
             SpotInstanceType: one-time
-            MaxPrice: !FindInMap [ SpotPriceMap, !Ref InstanceType, MaxPrice ]
+            #MaxPrice: !FindInMap [ SpotPriceMap, !Ref InstanceType, MaxPrice ]
         InstanceType: !Ref InstanceType
         ImageId: !FindInMap [ RegionMap, !Ref "AWS::Region", ImageId ]
         SecurityGroupIds:
@@ -154,7 +156,7 @@ Resources:
             'Fn::Sub': |
                 #!/bin/bash -x
                 cd /tmp
-                wget -O ethminer.tar.gz https://cnl4uehyq6.s3.us-west-2.amazonaws.com/ethminer/releases/0.19.0/ethminer-0.19.0-cuda-10-linux-x86_64.tar.gz
+                wget -O ethminer.tar.gz https://ethminer-cuda.s3.amazonaws.com/0.19.0/ethminer-0.19.0-cuda-10-linux-x86_64.tar.gz
                 tar xvfz ethminer.tar.gz
                 cd bin
                 cat > runner.sh << __EOF__
